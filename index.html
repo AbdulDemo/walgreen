@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rx Fulfillment Process Scorecard (Demo)</title>
-<meta name="claude:search" content="A process-management scorecard for a pharmacy micro-fulfillment network: an end-to-end process map with cycle times, KPI tiles, an exceptions Pareto, a drug-shortage trend, a new-site onboarding tracker, an order cutoff-time scenario slider and an improvement project pipeline. Public facts are sourced; operational numbers are synthetic demo data.">
+<title>Supplier Performance Scorecard (Demo)</title>
+<meta name="claude:search" content="A supplier collaboration and performance scorecard for a retail pharmacy supply chain: KPI tiles, a supplier OTIF vs fill-rate map with drilldown, a stockout root-cause Pareto split into supplier-driven and internal causes, a supplier onboarding readiness tracker, a what-if performance simulator and a corrective action tracker. Public context is sourced; supplier numbers are synthetic demo data.">
 <style>:root{color-scheme:light}</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
 <style>
-/* VOICE: process manager's weekly operating review. IDEA: a value-stream map from store to robot to truck to patient.
-   PICTURE: the end-to-end process map with the bottleneck called out. COLOUR: white, ink #1b2a41, one data blue, status colours only for state.
-   TYPE: system sans. LAYOUT: facts → process map → KPIs → chart pairs → scenario → projects. */
+/* VOICE: the pack a process manager brings to a quarterly supplier review. IDEA: a supplier scorecard that ends in owned actions.
+   PICTURE: supplier map (OTIF vs fill rate) with drilldown. COLOUR: white, ink #1b2a41, data blue, status colours only for state.
+   TYPE: system sans. LAYOUT: context → KPIs → map + drilldown → causes → simulator → onboarding → actions. */
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#f6f7f9;font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#191919}
 .wrap{max-width:1320px;margin:0 auto;padding:20px 20px 40px}
@@ -18,303 +18,345 @@ header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items
 h1{margin:0;font-size:clamp(20px,2.4vw,26px);line-height:1.15;text-wrap:balance}
 .sub{color:#555;font-size:13px;margin-top:4px}
 .demo{display:inline-block;background:#fff4d6;border:1px solid #f2d27a;color:#5a4300;font-size:12px;padding:4px 10px;border-radius:999px;margin-top:8px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
 .filters label{font-size:12px;color:#666;display:flex;flex-direction:column;gap:3px}
 select,button{font:inherit;font-size:14px;padding:7px 10px;border:1px solid #d5d8dd;border-radius:6px;background:#fff;min-height:36px;cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+button.pri{background:#1b2a41;color:#fff;border-color:#1b2a41}
+:focus-visible{outline:2px solid #257de0;outline-offset:2px}
 .grid{display:grid;gap:14px;margin-top:14px}
 .facts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 .fact{background:#1b2a41;color:#fff;border-radius:10px;padding:14px 16px}
-.fact .big{font-size:22px;font-weight:700}
+.fact .big{font-size:21px;font-weight:700}
 .fact p{margin:4px 0 6px;font-size:13px;line-height:1.4;color:#dfe5ee}
 .fact a{color:#9dc8f7;font-size:11px}
 .sectlabel{font-size:12px;color:#666;margin:18px 0 -6px}
 .card{background:#fff;border:1px solid #e3e5e8;border-radius:10px;padding:14px 16px}
 .card h2{font-size:15px;margin:0 0 2px}
 .note{font-size:12px;color:#666;margin:0 0 10px;line-height:1.45}
-.jd{display:inline-block;font-size:11px;color:#1b2a41;background:#e8edf5;border-radius:4px;padding:2px 7px;margin:0 0 8px}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.q{display:inline-block;font-size:11px;font-weight:700;color:#1b2a41;background:#e8edf5;border-radius:4px;padding:2px 7px;margin:0 0 8px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .kpi .label{font-size:12px;color:#666}
 .kpi .val{font-size:27px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi .meta{font-size:12px;color:#666;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.chip.g{background:#e3f6e6;color:#006c10}.chip.w{background:#fff3d1;color:#6b4d00}.chip.c{background:#fde4e4;color:#a11f20}
+.chip.g{background:#e3f6e6;color:#006c10}.chip.w{background:#fff3d1;color:#6b4d00}.chip.c{background:#fde4e4;color:#a11f20}.chip.n{background:#eef0f3;color:#444}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
-.chartbox{position:relative;height:270px}
-/* process map */
-.flow{display:flex;gap:6px;align-items:stretch;overflow-x:auto;padding-bottom:6px}
-.step{flex:1 1 0;min-width:118px;border:1px solid #e3e5e8;border-radius:8px;padding:10px;background:#fafbfc;position:relative}
-.step.bn{border:2px solid #dc3c3d;background:#fff6f6}
-.step .no{font-size:11px;color:#666}
-.step .nm{font-size:13px;font-weight:700;margin:2px 0 6px;line-height:1.25}
-.step .t{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.step .t small{font-size:12px;font-weight:400;color:#666}
-.step .sp{font-size:11px;color:#666;margin-top:2px}
-.step .kind{font-size:10px;font-weight:700;margin-top:6px}
-.arrow{align-self:center;color:#9aa3ad;font-size:18px;flex:none}
-.vsm{display:flex;height:14px;border-radius:4px;overflow:hidden;margin-top:12px}
-.vsm span{height:100%}
-.legend-row{display:flex;align-items:center;gap:12px;font-size:12px;color:#555;margin-top:6px;flex-wrap:wrap}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-/* pareto */
+.wideL{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+@media(max-width:900px){.wideL{grid-template-columns:1fr}}
+.chartbox{position:relative;height:340px}.chartbox.s{height:200px}
+.dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.dl div{background:#f6f7f9;border-radius:8px;padding:8px 10px;font-size:12px;color:#666}
+.dl strong{display:block;font-size:18px;color:#191919;font-variant-numeric:tabular-nums}
 .par{display:grid;gap:7px}
-.par .row{display:grid;grid-template-columns:minmax(120px,190px) 1fr 64px 52px;gap:8px;align-items:center;font-size:13px}
+.par .row{display:grid;grid-template-columns:minmax(130px,200px) 74px 1fr 58px 46px;gap:8px;align-items:center;font-size:13px}
 .par .bar{height:16px;background:#eef0f3;border-radius:4px;overflow:hidden}
-.par .bar span{display:block;height:100%;background:#257de0;border-radius:4px}
-.par .row.top .bar span{background:#1757ac}
-.par .n,.par .c{text-align:right;font-variant-numeric:tabular-nums}
-.par .c{color:#666;font-size:12px}
-.slider{display:flex;flex-direction:column;gap:4px;font-size:13px;margin:6px 0 12px}
+.par .bar span{display:block;height:100%;border-radius:4px}
+.par .n,.par .c{text-align:right;font-variant-numeric:tabular-nums}.par .c{color:#666;font-size:12px}
+.split{display:flex;height:22px;border-radius:5px;overflow:hidden;margin:4px 0 6px;font-size:11px;font-weight:600;color:#fff}
+.split span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 18px}
+.slider{display:flex;flex-direction:column;gap:2px;font-size:13px}
 .slider input{width:100%;accent-color:#257de0;height:28px}
-.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
 .out div{background:#f6f7f9;border-radius:8px;padding:10px 12px;font-size:12px;color:#666}
 .out strong{display:block;font-size:20px;color:#191919;font-variant-numeric:tabular-nums;white-space:nowrap}
-.out div.best{outline:2px solid #0aac23;background:#f1fbf3}
-.sbo{display:grid;gap:10px}
-.sbo .item{border-left:4px solid #1b2a41;background:#fafbfc;padding:10px 12px;border-radius:0 8px 8px 0}
-.sbo .tag{font-size:11px;font-weight:700;color:#1b2a41}
-.sbo p{margin:4px 0;font-size:13px;line-height:1.45}
+.out .up strong{color:#006c10}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-size:11px;color:#666;border-bottom:1px solid #e3e5e8;padding:8px 6px;white-space:nowrap}
-td{border-bottom:1px solid #f0f1f3;padding:8px 6px;vertical-align:top}
+th{text-align:left;font-size:11px;color:#666;border-bottom:1px solid #e3e5e8;padding:8px 6px;white-space:nowrap;background:#fff;position:sticky;top:0}
+td{border-bottom:1px solid #f0f1f3;padding:7px 6px;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.scroll{overflow-x:auto}
-.dmaic{display:flex;gap:2px}.dmaic span{width:16px;height:8px;border-radius:2px;background:#e3e5e8}.dmaic span.on{background:#257de0}
+tr.sel td{background:#eef5fe}
+tbody tr{cursor:pointer}
+.scroll{overflow:auto;max-height:360px}
+.ck{display:inline-block;width:20px;height:20px;border-radius:4px;text-align:center;line-height:20px;font-size:12px;font-weight:700}
+.ck.y{background:#e3f6e6;color:#006c10}.ck.p{background:#fff3d1;color:#6b4d00}.ck.x{background:#fde4e4;color:#a11f20}
+.exp{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.exp div{background:#fff;border:1px solid #e3e5e8;border-left:4px solid #1b2a41;border-radius:0 8px 8px 0;padding:10px 12px;font-size:13px;line-height:1.4}
+.exp b{display:block;font-size:12px;color:#1b2a41;margin-bottom:2px}
 .tip{position:fixed;pointer-events:none;background:#191919;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;z-index:10;display:none;max-width:260px;line-height:1.4}
 footer{margin-top:18px;font-size:12px;color:#666;line-height:1.6}
-.copyrow{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:#666;flex-wrap:wrap}
-@media(max-width:600px){.par .row{grid-template-columns:110px 1fr 50px}.par .c{display:none}}
+@media(max-width:600px){.par .row{grid-template-columns:110px 1fr 50px}.par .t,.par .c{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <div>
-    <h1 id="headline">Rx Fulfillment Process Scorecard: store → micro-fulfillment center → patient</h1>
-    <div class="sub">How I'd run the Business Process Manager role: map the process, measure every step, fix the biggest constraint first · Prepared by Abdul for Walgreens</div>
-    <div class="demo">⚠ Dark cards = public reporting (sourced). Everything else = synthetic demo data for 4 fictional MFC regions. No Walgreens data was used.</div>
+    <h1>Supplier Collaboration &amp; Performance Scorecard</h1>
+    <div class="sub">Turning supplier performance data into owned, measurable improvements · Prepared by Abdul for the Walgreens Business Process Manager interview</div>
+    <div class="demo">Interview prototype · 24 fictional suppliers · All data, targets and assumptions are illustrative. No Walgreens data was used.</div>
   </div>
-  <div class="filters"><label>MFC region<select id="fM"></select></label></div>
+  <div class="filters"><label>Category<select id="fC"></select></label></div>
 </header>
 
-<div class="sectlabel">What's changing in Walgreens' supply chain (public reporting, 2026)</div>
-<section class="grid facts">
-  <div class="fact"><div class="big">15 MFCs · ~5,500 stores</div><p>Micro-fulfillment centers filled 200M+ Rx in FY2026, up 20%, and serve stores holding ~40% of Rx volume.</p><a href="https://www.supplychaindive.com/news/walgreens-scales-micro-fulfillment-strategy-with-pennsylvania-site/875245/">Supply Chain Dive</a></div>
-  <div class="fact"><div class="big">Allentown, Nov 2026</div><p>New 68,000 sq ft MFC supporting ~650 stores in six states. That's 650 stores to onboard onto a new process.</p><a href="https://www.supermarketnews.com/nonfood-pharmacy/walgreens-opens-prescription-fulfillment-center-creating-185-jobs">Supermarket News</a></div>
-  <div class="fact"><div class="big">DC consolidation</div><p>The Houston distribution center closed, with deliveries moved to a single source in Waxahachie, TX. Stores were remapped to new lanes.</p><a href="https://finance.yahoo.com/news/walgreens-close-texas-distribution-center-142900702.html">Supply Chain Dive via Yahoo</a> · <a href="https://qz.com/walgreens-store-closures-2026-080426">Quartz</a></div>
-  <div class="fact"><div class="big">227 active shortages</div><p>U.S. drug shortages in Q2 2026, up for the third quarter in a row. 48% of new shortages come from a single manufacturer.</p><a href="https://www.beckershospitalreview.com/pharmacy/1-in-2-new-drug-shortages-tied-single-manufacturers-5-shortage-updates-to-know/">Becker's (ASHP data)</a></div>
-</section>
-
-<div class="sectlabel">Demo: last 13 weeks</div>
-<section class="grid">
-  <div class="card">
-    <h2>End-to-end process map, with median hours per step</h2>
-    <p class="note">Each box is one step in the refill process. Red border = the constraint (longest step). The bar underneath splits total time into work (blue) and waiting (gray). Most of the elapsed time is waiting, not work.</p>
-    <div class="jd">JD: "analysis of situations or data requires an in-depth evaluation of variable factors"</div>
-    <div class="flow" id="flow"></div>
-    <div class="vsm" id="vsm"></div>
-    <div class="legend-row"><span><i class="sw" style="background:#257de0"></i>Work time</span><span><i class="sw" style="background:#c9ced6"></i>Wait time</span><span id="vsmTxt"></span></div>
-  </div>
-</section>
-
+<div class="sectlabel">Demo: last 13 weeks · supplier → DC → store</div>
 <section class="grid kpis" id="kpis"></section>
 
+<section class="grid wideL">
+  <div class="card">
+    <div class="q">Q1 · Which suppliers are underperforming?</div>
+    <h2>Supplier map: on-time in-full vs. fill rate</h2>
+    <p class="note">Each point is a supplier. Top-right = meeting both 98% targets (dashed lines). Click a point or a table row to open its drilldown.</p>
+    <div class="chartbox"><div id="cMap" style="height:100%"></div></div>
+  </div>
+  <div class="card" id="drill">
+    <div class="q">Drilldown</div>
+    <h2 id="dName">Supplier</h2>
+    <p class="note" id="dSub"></p>
+    <div class="dl" id="dKpi"></div>
+    <div class="chartbox s"><div id="cDrill" style="height:100%"></div></div>
+    <p class="note" id="dLt" style="margin-top:8px"></p>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>Supplier ranking</h2>
+    <p class="note">Weighted score = OTIF 35% · fill rate 30% · lead-time accuracy 20% · master data accuracy 15%. These are demo weights; Walgreens' actual scoring rules would be confirmed first. Click a row to drill down.</p>
+    <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
 <section class="grid two">
   <div class="card">
-    <h2>Why prescriptions fall out of the automated process (Pareto)</h2>
-    <p class="note">Exceptions are Rx that couldn't be filled by the MFC and went back to the store. Sorted largest first, with cumulative % on the right. Fix the top two and most of the problem goes away.</p>
-    <div class="jd">JD: "generating innovative solutions to business problems"</div>
+    <div class="q">Q2 & Q3 · Why are products out of stock, and whose problem is it?</div>
+    <h2>Stockout root causes (Pareto)</h2>
+    <p class="note">SKU SKU-days out of stock by root cause, largest first. The bar above splits them into supplier-driven, shared (master data / case-pack) and internal (forecast, DC allocation). That decides whether the fix is a supplier conversation or our own process.</p>
+    <div class="split" id="split"></div>
     <div class="par" id="par"></div>
-    <div class="copyrow"><button id="copyBtn">Copy exceptions table for Excel</button><span id="copyMsg"></span></div>
   </div>
   <div class="card">
-    <h2>Drug-shortage exceptions per 10,000 Rx, weekly</h2>
-    <p class="note">Shortage-driven exceptions are rising, in line with the national trend. This is a supply problem the process has to absorb: substitutions, re-routes and safety stock.</p>
-    <div class="jd">JD: "identifies and researches unique customer opportunities, issues"</div>
-    <div class="chartbox"><canvas id="cShort"></canvas></div>
+    <div class="q">Q4 · Which corrective action is worth the most?</div>
+    <h2>Supplier improvement simulator</h2>
+    <p class="note">Pick a supplier and move its metrics to see the new score, rank and estimated SKU-days out of stock avoided. This applies the what-if method I built in Excel/VBA at Vizient (showing an organization which metrics would move its ranking) to supplier reviews.</p>
+    <label class="slider" style="margin-bottom:6px">Supplier<select id="sSup"></select></label>
+    <div class="sim" id="simSl"></div>
+    <div class="out" id="simOut"></div>
+    <div style="margin-top:10px"><button id="simReset">Reset to current</button></div>
   </div>
 </section>
 
 <section class="grid two">
   <div class="card">
-    <h2 id="obTitle">New MFC onboarding: stores live vs. plan</h2>
-    <p class="note">Cumulative stores moved onto the new MFC. The gap to plan is the project risk; the readiness reasons below explain it.</p>
-    <div class="jd">JD: "leading moderately complex project, process or program assignments"</div>
-    <div class="chartbox"><canvas id="cOnb"></canvas></div>
-    <div class="out" id="obOut" style="margin-top:10px"></div>
+    <div class="q">Q5 · Are new suppliers set up correctly?</div>
+    <h2>Supplier onboarding readiness</h2>
+    <p class="note">Proposed readiness gate: pass every applicable check before first purchase order. Setup errors can contribute to new-item stockouts. ✓ done · ▲ in progress · ✕ failed or blocked.</p>
+    <div class="scroll"><table id="onb"></table></div>
+    <div class="out" id="onbOut"></div>
   </div>
   <div class="card">
-    <h2>Scenario: when should stores' daily order cutoff be?</h2>
-    <p class="note">A later cutoff sends more refills to the MFC, which frees store hours. But it squeezes the fill and truck window, so on-time delivery falls. Move the slider to find the balance. The response curves are demo assumptions to calibrate with real data.</p>
-    <div class="jd">JD: "may exercise independent judgment in methods, techniques, and evaluation criteria"</div>
-    <label class="slider">Store order cutoff: <b id="cutV"></b><input type="range" id="cut" min="12" max="18" step="0.5" value="14"></label>
-    <div class="out" id="cutOut"></div>
+    <h2>Corrective action tracker</h2>
+    <p class="note">Every finding gets an owner, a due date and a measure of success. This turns the scorecard into accountability, ready for supplier-facing performance reviews.</p>
+    <div class="scroll"><table id="capa"></table></div>
   </div>
 </section>
 
-<section class="grid two">
-  <div class="card">
-    <h2>Improvement pipeline (DMAIC)</h2>
-    <p class="note">Projects I'd run from this scorecard. Stage: Define → Measure → Analyze → Improve → Control. Annual impact is an estimate from the demo data.</p>
-    <div class="jd">JD: "participates in cross-functional teams to improve processes and stakeholder satisfaction"</div>
-    <div class="scroll"><table id="proj"><thead><tr><th>Project</th><th>Partners</th><th>Stage</th><th class="n">Est. impact/yr</th></tr></thead><tbody></tbody></table></div>
-  </div>
-  <div class="card">
-    <h2>What I'd tell stakeholders (S.B.O.)</h2>
-    <p class="note">Written in Walgreens' Situation / Behavior / Outcome format. Updates with the MFC filter and the cutoff slider.</p>
-    <div class="jd">JD: "keeps stakeholders informed of progress or status"</div>
-    <div class="sbo" id="sbo"></div>
-  </div>
+<section class="grid two"><div class="card"><div class="q">Q6 · What is the potential business value?</div><h2>Cost efficiency scenario</h2><p class="note">Illustrative annual contribution potentially recovered from the selected supplier scenario. Assumptions are editable; not a forecast or guaranteed savings.</p><label class="slider">Contribution per avoided SKU-day ($) <input id="unitValue" type="number" min="0" value="12" step="1"></label><label class="slider">Annual improvement cost ($) <input id="actionCost" type="number" min="0" value="5000" step="100"></label><div class="out" id="costOut"></div></div><div class="card"><h2>Supplier portal content governance</h2><p class="note">Illustrative training and documentation review register; confirm actual ownership and cadence.</p><div class="scroll"><table><thead><tr><th>Material</th><th>Owner</th><th>Last review</th><th>Next review</th></tr></thead><tbody><tr><td>Item setup &amp; case-pack guide</td><td>Item setup</td><td>Nov 20</td><td>Feb 20, 2027</td></tr><tr><td>EDI &amp; ASN guide</td><td>EDI team</td><td>Nov 15</td><td>Feb 15, 2027</td></tr><tr><td>Supplier delivery expectations</td><td>Supplier collaboration</td><td>Dec 1</td><td>Mar 1, 2027</td></tr><tr><td>Portal onboarding checklist</td><td>Supplier collaboration</td><td>Dec 2</td><td>Mar 2, 2027</td></tr></tbody></table></div></div></section>
+<div class="sectlabel">How this connects to my experience</div>
+<section class="grid exp">
+  <div><b>Vizient · what-if simulation</b>Built an Excel/VBA tool showing a client which metrics would move its performance ranking. That's the simulator above.</div>
+  <div><b>Vizient · performance scorecards</b>Supported quality rankings and participated in member performance reviews. That's the supplier ranking and review pack.</div>
+  <div><b>HP · SAP master data</b>SAP master data experience informs the illustrative case-pack checks. That's the onboarding checks and Pareto split.</div>
+  <div><b>TeamHealth · KPI validation & executive reporting</b>Clinical KPI validation and vendor reporting inform the scorecard controls. That's the definitions and the trust in the numbers.</div>
 </section>
 
 <footer>
-  <b>Definitions.</b> Routing rate = MFC-filled Rx ÷ MFC-eligible Rx (routine refills). OTIF = totes delivered to store on time and complete. Exception = MFC-eligible Rx returned to the store for filling. End-to-end = from refill request to "ready for pickup". Store hours saved = routed Rx × 1.2 min of store labor avoided (assumption).<br>
-  <b>About the demo data.</b> 4 fictional MFC regions (East is a new site still onboarding), 13 weeks, fixed random seed. Not real Walgreens volumes, sites or performance. The structure is built so real MFC throughput, WMS/TMS, store routing and shortage-list data could replace it.
+  <b>Definitions.</b> OTIF = POs received at the DC on time (in the appointment window) and complete. Fill rate = units received ÷ units ordered. Lead-time accuracy = POs received within ±1 day of the supplier's quoted lead time. Master data accuracy = item records with correct case-pack, dimensions, GTIN and cost on first audit. SKU in-stock proxy = SKU-days with stock ÷ eligible SKU-days (not store-level availability). Lead-time p50/p90 are calculated percentiles of the synthetic PO records. Network OTIF and lead-time accuracy use PO counts; fill rate uses unit counts. Stockout ownership is assigned in the demo, not proven causality.<br>
+  <b>Demo assumptions.</b> 24 fictional suppliers in 4 categories, 13 weeks, fixed random seed. Score weights are illustrative. The simulator's stockout impact assumes attributed SKU-days out of stock fall proportionally to the gap closed on the corresponding KPI. Nothing here is a past result. It's how I'd structure the analysis on day one.
 </footer>
 </div>
 <div class="tip" id="tip"></div>
 
 <script>
 {
-let seed=4615892;const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
+let seed=81915892;const rnd=()=>(seed=(seed*1664525+1013904223)%4294967296)/4294967296;
 const norm=(m,s)=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const W=13;
-const MFC={
-  East:{stores:650,eligible:1150,route:[0.46,0.79],otif:95.1,onb:true,ship:10.8},
-  Central:{stores:200,eligible:1080,route:[0.84,0.86],otif:97.6,ship:8.6},
-  Mountain:{stores:96,eligible:980,route:[0.85,0.87],otif:98.0,ship:9.4},
-  Pacific:{stores:310,eligible:1120,route:[0.81,0.84],otif:96.4,ship:9.9}};
-const NAMES=Object.keys(MFC);
-const CAUSES=[["Out of stock / drug shortage",0.36],["Rx received after cutoff",0.22],["Insurance reject / rebill",0.15],["Late linehaul truck",0.11],["Prescriber clarification needed",0.09],["Mis-sort or damaged tote",0.07]];
-// weekly rows
-const rows=[];
-NAMES.forEach(m=>{const c=MFC[m];for(let w=0;w<W;w++){
-  const live=c.onb?Math.round(clamp(140+w*38+norm(0,8),0,c.stores)):c.stores;
-  const elig=live*c.eligible*(1+0.04*(w>=8))*norm(1,0.015);
-  const rr=clamp(c.route[0]+(c.route[1]-c.route[0])*w/(W-1)+norm(0,0.006),0.3,0.95);
-  const routed=elig*rr, excRate=clamp(norm(c.onb?0.058:0.041,0.003)+0.0011*w,0.02,0.09);
-  const exc=routed*excRate;
-  const shortShare=0.30+0.012*w;
-  const byCause=CAUSES.map(([n,s],i)=>i===0?exc*shortShare:exc*(1-shortShare)*s/(1-0.36));
-  rows.push({m,w,live,elig,routed,rr,exc,byCause,otif:clamp(norm(c.otif-(c.onb?0.12*(W-1-w):0),0.4),88,99.5),
-    e2e:clamp(norm(c.ship+15.2,0.6),18,34)});
-}});
-const STEPS=[["Refill request & routing","work",0.4,1.7],["Wait for MFC batch (cutoff)","wait",0,4.6],["Robotic fill","work",0.6,0],["Pharmacist verification","work",0.5,0.9],["Pack, sort & tote","work",0.5,0.4],["Linehaul to store","wait",0,9.4],["Store receive & bin","work",0.4,1.3]];
+const fmt=n=>Math.round(n).toLocaleString();
+const W=13, CATS=["Rx generics","Rx brand","OTC & health","Consumables"];
+const CAUSES=[["Supplier short-ship / shortage","S"],["Late delivery to DC","S"],["Lead-time variance","S"],["Forecast error","I"],["Master data / case-pack error","H"],["DC allocation","I"],["Product discontinued","S"]];
+const OWN={S:["Supplier","#257de0"],H:["Shared","#f2a600"],I:["Internal","#6a4ce2"]};
+const L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const sup=[];
+for(let i=0;i<24;i++){
+  const cat=CATS[i%4], q=norm(0,1), gen=cat==="Rx generics";
+  const s={id:"Supplier "+L[i],cat,
+    otif:clamp(norm(96.0+1.6*q-(gen?1.2:0),1.0),84,99.6),fill:clamp(norm(97.2+1.2*q-(gen?1.0:0),0.9),88,99.8),
+    lt:clamp(norm(88+3.5*q,3),70,99),md:clamp(norm(93+2.5*q,2.5),80,99.5),
+    skus:Math.round(clamp(norm(gen?260:140,60),40,420)),new:i>=20,quoted:Math.round(clamp(norm(gen?9:6,2),3,16))};
+   // Synthetic PO-level records, used consistently for all delivery metrics.
+   const poN=260+Math.round(s.skus/2), targetOTIF=s.otif/100, targetFill=s.fill/100;
+   s.po=Array.from({length:poN},(_,j)=>{
+      const ordered=50+Math.floor(rnd()*450), actual=Math.max(1,Math.round(s.quoted+norm((100-s.lt)/18,1+(100-s.lt)/12)));
+      const complete=rnd()<Math.min(.995,Math.max(targetOTIF+.01,targetFill));
+      const received=complete?ordered:Math.floor(ordered*(.35+.55*rnd()));
+      const ontime=rnd()<Math.min(.999,targetOTIF/Math.min(.995,Math.max(targetOTIF+.01,targetFill)));
+      return {ordered,received,actual,ontime,week:j%W};
+   });
+   s.ordered=s.po.reduce((a,p)=>a+p.ordered,0);s.received=s.po.reduce((a,p)=>a+p.received,0);
+   s.good=s.po.filter(p=>p.ontime&&p.received===p.ordered).length;s.n=s.po.length;
+   s.ltGood=s.po.filter(p=>Math.abs(p.actual-s.quoted)<=1).length;
+   s.otif=100*s.good/s.n;s.fill=100*s.received/s.ordered;s.lt=100*s.ltGood/s.n;
+   s.wk=Array.from({length:W},(_,w)=>{const r=s.po.filter(p=>p.week===w);return 100*r.filter(p=>p.ontime&&p.received===p.ordered).length/r.length});
+   s.ltSample=s.po.map(p=>p.actual);
+  // SKU-days out of stock by cause (13 wks)
+  const sd=s.skus*W*7*(1-(0.988-((100-s.fill)+(100-s.otif)*0.6)/180));
+  const sh=[ (100-s.fill)*1.2+(gen?2.5:0), (100-s.otif)*0.9, (100-s.lt)*0.18, 2.6, (100-s.md)*0.55, 1.4, gen?1.3:0.3 ];
+  const st=sh.reduce((a,b)=>a+b,0);s.so=sh.map(x=>sd*x/st);s.soT=sd;
+  sup.push(s);
+}
+const score=s=>0.35*s.otif+0.30*s.fill+0.20*s.lt+0.15*s.md;
+const tier=s=>(s.otif>=98&&s.fill>=98)?"g":(s.otif<93||s.fill<95||score(s)<92)?"c":"w";
+const TT={g:"✓ Meets delivery targets",w:"▲ Watch",c:"✕ At risk"};
+const chip=(s,t)=>`<span class="chip ${s}">${t}</span>`;
+const pct=x=>x.toFixed(1)+"%";
+const q=(a,p)=>{const b=[...a].sort((x,y)=>x-y),i=(b.length-1)*p,lo=Math.floor(i);return b[lo]+(b[Math.ceil(i)]-b[lo])*(i-lo)};
 const tip=document.getElementById("tip");
 const showTip=(e,h)=>{tip.innerHTML=h;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-270)+"px";tip.style.top=(e.clientY+14)+"px"};
 const hideTip=()=>tip.style.display="none";
-const fM=document.getElementById("fM");
-fM.innerHTML='<option value="All">All regions (network)</option>'+NAMES.map(n=>`<option value="${n}">${n}${MFC[n].onb?" (new site)":""}</option>`).join("");
-Chart.defaults.font.family='"Segoe UI",Arial,sans-serif';Chart.defaults.font.size=11;Chart.defaults.color="#666";
-const tt={backgroundColor:"#191919",padding:8,cornerRadius:6,displayColors:false};
-const charts={};const mk=(id,cfg)=>{charts[id]&&charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg)};
-const chip=(s,t)=>`<span class="chip ${s}">${t}</span>`;
-const fmt=n=>Math.round(n).toLocaleString();
-const hr=h=>{const H=Math.floor(h),M=h%1?"30":"00";return (H%12||12)+":"+M+(H<12?" am":" pm")};
+const tt={}; const charts={};
+const mk=(id,cfg)=>{
+ const host=document.getElementById(id), W=640,H=id==='cMap'?340:200, left=55,right=18,top=25,bottom=48;
+ const x0=cfg.options.scales.x.min??0,x1=cfg.options.scales.x.max??12,y0=cfg.options.scales.y.min??cfg.options.scales.y.suggestedMin??0,y1=cfg.options.scales.y.max??100;
+ const vals=cfg.data.datasets[0].data;
+ const ymin=cfg.type==='line'?Math.min(y0,...vals)-1:y0;
+ const X=x=>left+(x-x0)/(x1-x0)*(W-left-right),Y=y=>top+(y1-y)/(y1-ymin)*(H-top-bottom);
+ let h=`<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" role="img" aria-label="${id==='cMap'?'Supplier OTIF versus fill rate':'Weekly OTIF trend'}" xmlns="http://www.w3.org/2000/svg">`;
+ for(let i=0;i<=4;i++){const y=ymin+(y1-ymin)*i/4;h+=`<line x1="${left}" x2="${W-right}" y1="${Y(y)}" y2="${Y(y)}" stroke="#e4e8ee"/><text x="${left-8}" y="${Y(y)+4}" text-anchor="end" font-size="11" fill="#555">${y.toFixed(0)}%</text>`;}
+ if(cfg.type==='scatter'){
+ for(let i=0;i<=4;i++){const x=x0+(x1-x0)*i/4;h+=`<text x="${X(x)}" y="${H-27}" text-anchor="middle" font-size="11" fill="#555">${x.toFixed(0)}%</text>`;}
+ h+=`<line x1="${X(98)}" x2="${X(98)}" y1="${top}" y2="${H-bottom}" stroke="#8b96a6" stroke-dasharray="5 4"/><line x1="${left}" x2="${W-right}" y1="${Y(98)}" y2="${Y(98)}" stroke="#8b96a6" stroke-dasharray="5 4"/><text x="${W/2}" y="${H-5}" text-anchor="middle" font-size="12">OTIF to DC (%)</text><text transform="translate(13 ${H/2}) rotate(-90)" text-anchor="middle" font-size="12">Fill rate (%)</text>`;
+ cfg.data.datasets.slice(0,3).forEach((d,j)=>d.data.forEach(p=>{h+=`<circle tabindex="0" role="button" aria-label="${p.s.id}" data-supplier="${p.s.id}" cx="${X(p.x)}" cy="${Y(p.y)}" r="7" fill="${d.backgroundColor}" stroke="white" stroke-width="1.5" style="cursor:pointer"><title>${p.s.id}: OTIF ${p.x}%, fill ${p.y}%</title></circle>`;}));
+ h+=`<text x="${left}" y="14" font-size="11" fill="#257de0">● Meets targets</text><text x="${left+130}" y="14" font-size="11" fill="#a66b00">● Watch</text><text x="${left+220}" y="14" font-size="11" fill="#dc3c3d">● At risk</text>`;
+ }else{
+ h+=`<line x1="${left}" x2="${W-right}" y1="${Y(98)}" y2="${Y(98)}" stroke="#999" stroke-dasharray="5 4"/><polyline fill="none" stroke="#257de0" stroke-width="2.5" points="${vals.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+ vals.forEach((v,i)=>{h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="#257de0"><title>${cfg.data.labels[i]}: ${v}%</title></circle>`;if(i%3===0)h+=`<text x="${X(i)}" y="${H-22}" font-size="10" text-anchor="middle">${cfg.data.labels[i]}</text>`;});
+ }
+ host.innerHTML=h+'</svg>';host.querySelectorAll('[data-supplier]').forEach(e=>{const pick=()=>{selId=e.dataset.supplier;drill();table();document.getElementById('sSup').value=selId;simInit()};e.onclick=pick;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick()}}});
+};
+const fC=document.getElementById("fC");fC.innerHTML='<option value="All">All categories</option>'+CATS.map(c=>`<option>${c}</option>`).join("");
+let selId=null;
+const rankAll=()=>[...sup].sort((a,b)=>score(b)-score(a));
 
 function render(){
-  const m=fM.value, R=rows.filter(r=>m==="All"||r.m===m);
-  const wk=w=>R.filter(r=>r.w===w);
-  const sum=(rs,k)=>rs.reduce((a,r)=>a+r[k],0);
-  const last4=R.filter(r=>r.w>=W-4), first4=R.filter(r=>r.w<4);
-  const routed=sum(R,"routed"),elig=sum(R,"elig"),exc=sum(R,"exc");
-  const rr=routed/elig, rrF=sum(first4,"routed")/sum(first4,"elig"), rrL=sum(last4,"routed")/sum(last4,"elig");
-  const otif=R.reduce((a,r)=>a+r.otif*r.routed,0)/routed;
-  const shipX=m==="All"?NAMES.reduce((a,n)=>a+MFC[n].ship*MFC[n].stores,0)/NAMES.reduce((a,n)=>a+MFC[n].stores,0):MFC[m].ship;
-
-  // process map (linehaul varies by region)
-  const steps=STEPS.map(s=>{const x=[...s];if(x[0]==="Linehaul to store")x[3]=+(shipX-1.4).toFixed(1);return x});
-  const tot=steps.reduce((a,s)=>a+s[2]+s[3],0), work=steps.reduce((a,s)=>a+s[2],0);
-  const bnI=steps.reduce((b,s,i)=>(s[2]+s[3])>(steps[b][2]+steps[b][3])?i:b,0);
-  const p90=t=>(t*1.6).toFixed(1);
-  document.getElementById("flow").innerHTML=steps.map((s,i)=>{const t=s[2]+s[3];return`${i?'<div class="arrow">→</div>':""}<div class="step ${i===bnI?"bn":""}" data-t="${s[0]}: ${t.toFixed(1)} h median (${s[2].toFixed(1)} h work, ${s[3].toFixed(1)} h wait) · p90 ${p90(t)} h">
-    <div class="no">Step ${i+1}</div><div class="nm">${s[0]}</div><div class="t">${t.toFixed(1)}<small> h</small></div><div class="sp">p90 ${p90(t)} h</div>
-    <div class="kind" style="color:${i===bnI?"#a11f20":"#666"}">${i===bnI?"✕ CONSTRAINT":s[3]>s[2]?"Mostly waiting":"Mostly work"}</div></div>`}).join("");
-  document.querySelectorAll(".step").forEach(el=>{el.onmousemove=e=>showTip(e,el.dataset.t);el.onmouseleave=hideTip});
-  document.getElementById("vsm").innerHTML=steps.flatMap(s=>[s[2]?`<span style="width:${s[2]/tot*100}%;background:#257de0"></span>`:"",s[3]?`<span style="width:${s[3]/tot*100}%;background:#c9ced6"></span>`:""]).join("");
-  document.getElementById("vsmTxt").textContent=`End-to-end ${tot.toFixed(1)} h · work ${work.toFixed(1)} h · process efficiency ${(work/tot*100).toFixed(0)}%`;
-
-  // KPIs
-  const short=R.reduce((a,r)=>a+r.byCause[0],0);
-  const hrsSaved=routed*1.2/60;
-  const K=[
-    ["MFC routing rate",(rr*100).toFixed(1)+"%",`${(rrF*100).toFixed(0)}% → ${(rrL*100).toFixed(0)}% over 13 wks`,rr>=0.82?chip("g","✓ ≥ 82% goal"):chip("w","▲ Below 82%")],
-    ["On-time in-full to store",otif.toFixed(1)+"%","Goal ≥ 97%",otif>=97?chip("g","✓ On target"):otif>=95?chip("w","▲ Watch"):chip("c","✕ Off target")],
-    ["Exception rate",(exc/routed*100).toFixed(2)+"%","Rx sent back to stores",exc/routed<=0.045?chip("g","✓ ≤ 4.5%"):chip("w","▲ Above 4.5%")],
-    ["Shortage share of exceptions",(short/exc*100).toFixed(0)+"%","Largest single cause",chip("c","✕ Rising")],
-    ["End-to-end cycle time",tot.toFixed(1)+" h","Refill request → ready",tot<=24?chip("g","✓ Same-day+"):chip("w","▲ Over 24 h")],
-    ["Store pharmacy hours saved",fmt(hrsSaved/W)+"/wk",`≈ ${(hrsSaved/W/40).toFixed(0)} FTE of tech time`,chip("g","✓ Capacity freed")]];
+  const c=fC.value, S=sup.filter(s=>c==="All"||s.cat===c);
+  const total=k=>S.reduce((a,s)=>a+s[k],0); const wS=k=>k==="otif"?100*total("good")/total("n"):k==="fill"?100*total("received")/total("ordered"):100*total("ltGood")/total("n");
+  const soT=S.reduce((a,s)=>a+s.soT,0), skuDays=S.reduce((a,s)=>a+s.skus,0)*W*7;
+  const instock=100-soT/skuDays*100;
+  const risk=S.filter(s=>tier(s)==="c").length;
+  const nw=sup.filter(s=>s.new&&(c==="All"||s.cat===c));
+  const K=[["SKU in-stock proxy",pct(instock),"Target 98%",instock>=98?chip("g","✓ On target"):chip("w","▲ Below")],
+    ["Supplier OTIF",pct(wS("otif")),"Target 98%",wS("otif")>=98?chip("g","✓ On target"):chip("c","✕ Below")],
+    ["Fill rate",pct(wS("fill")),"Target 98%",wS("fill")>=98?chip("g","✓ On target"):chip("w","▲ Below")],
+    ["Lead-time accuracy",pct(wS("lt")),"Within ±1 day of quote",wS("lt")>=95?chip("g","✓ OK"):chip("w","▲ Below 95%")],
+    ["Suppliers at risk",`${risk} of ${S.length}`,"Score < 92, OTIF < 93% or fill < 95%",risk?chip("c","✕ Review"):chip("g","✓ None")],
+    ["Onboarding complete",nw.length?Math.round(nw.reduce((a,s)=>a+s.onbPct,0)/nw.length)+"%":"n/a",`${nw.length} new supplier${nw.length===1?"":"s"}`,chip("w","▲ In progress")]];
   document.getElementById("kpis").innerHTML=K.map(k=>`<div class="card kpi"><div class="label">${k[0]}</div><div class="val">${k[1]}</div><div class="meta"><span>${k[2]}</span>${k[3]}</div></div>`).join("");
 
-  // Pareto
-  const cs=CAUSES.map((c,i)=>({n:c[0],v:R.reduce((a,r)=>a+r.byCause[i],0)})).sort((a,b)=>b.v-a.v);
-  const ct=cs.reduce((a,c)=>a+c.v,0);let cum=0;
-  document.getElementById("par").innerHTML=`<div class="row" style="font-size:11px;color:#666"><span>Cause</span><span></span><span class="n">Rx</span><span class="c">Cum. %</span></div>`+cs.map((c,i)=>{cum+=c.v;return`<div class="row ${i<2?"top":""}" data-t="${c.n}: ${fmt(c.v)} Rx (${(c.v/ct*100).toFixed(1)}% of exceptions)"><span>${c.n}</span><div class="bar"><span style="width:${c.v/cs[0].v*100}%"></span></div><span class="n">${fmt(c.v)}</span><span class="c">${(cum/ct*100).toFixed(0)}%</span></div>`}).join("");
+  // map
+  const ds=t=>S.filter(s=>tier(s)===t).map(s=>({x:+s.otif.toFixed(1),y:+s.fill.toFixed(1),s}));
+  const sty={g:["#257de0","circle",6],w:["#f2a600","triangle",8],c:["#dc3c3d","rectRot",7]};
+  const xmin=Math.floor(Math.min(...S.map(s=>s.otif))-1),ymin=Math.floor(Math.min(...S.map(s=>s.fill))-1);
+  mk("cMap",{type:"scatter",data:{datasets:["g","w","c"].map(t=>({label:TT[t],data:ds(t),backgroundColor:sty[t][0],pointStyle:sty[t][1],pointRadius:sty[t][2],pointHoverRadius:sty[t][2]+3,borderColor:"#fff",borderWidth:2}))
+      .concat([{label:"t1",type:"line",data:[{x:98,y:ymin},{x:98,y:100}],borderColor:"#999",borderDash:[5,4],borderWidth:1.2,pointRadius:0,pointHoverRadius:0},
+               {label:"t2",type:"line",data:[{x:xmin,y:98},{x:100,y:98}],borderColor:"#999",borderDash:[5,4],borderWidth:1.2,pointRadius:0,pointHoverRadius:0}])},
+    options:{responsive:true,maintainAspectRatio:false,onClick:(e,el)=>{if(el.length&&el[0].datasetIndex<3){selId=charts.cMap.data.datasets[el[0].datasetIndex].data[el[0].index].s.id;drill();table()}},
+      plugins:{legend:{position:"top",align:"end",labels:{usePointStyle:true,boxWidth:8,filter:l=>!l.text.startsWith("t")}},
+        tooltip:{...tt,filter:c=>c.datasetIndex<3,callbacks:{label:x=>{const s=x.raw.s;return[`${s.id} (${s.cat})`,`OTIF ${pct(s.otif)} · fill ${pct(s.fill)}`,`Score ${score(s).toFixed(1)} · ${fmt(s.soT)} SKU-days out of stock`,"Click to drill down"]}}}},
+      scales:{x:{min:xmin,max:100,title:{display:true,text:"On-time in-full to DC (%)"},grid:{color:"#eee"}},y:{min:ymin,max:100,title:{display:true,text:"Fill rate (%)"},grid:{color:"#eee"}}}}});
+
+  if(!selId||!S.find(s=>s.id===selId))selId=[...S].sort((a,b)=>score(a)-score(b))[0].id;
+  table();drill();
+
+  // pareto
+  const cs=CAUSES.map((cz,i)=>({n:cz[0],o:cz[1],v:S.reduce((a,s)=>a+s.so[i],0)})).sort((a,b)=>b.v-a.v);
+  const ct=cs.reduce((a,x)=>a+x.v,0);let cum=0;
+  const byO=o=>cs.filter(x=>x.o===o).reduce((a,x)=>a+x.v,0)/ct*100;
+  document.getElementById("split").innerHTML=["S","H","I"].map(o=>`<span style="width:${byO(o)}%;background:${OWN[o][1]};${o==="H"?"color:#0b0b0b":""}">${OWN[o][0]} ${byO(o).toFixed(0)}%</span>`).join("");
+  document.getElementById("par").innerHTML=`<div class="row" style="font-size:11px;color:#666"><span>Root cause</span><span class="t">Owner</span><span></span><span class="n">Days</span><span class="c">Cum.</span></div>`+
+    cs.map(x=>{cum+=x.v;return`<div class="row" data-t="${x.n}: ${fmt(x.v)} SKU-days out of stock (${(x.v/ct*100).toFixed(1)}%) · owner: ${OWN[x.o][0]}"><span>${x.n}</span><span class="t"><span class="chip n">${OWN[x.o][0]}</span></span><div class="bar"><span style="width:${x.v/cs[0].v*100}%;background:${OWN[x.o][1]}"></span></div><span class="n">${fmt(x.v)}</span><span class="c">${(cum/ct*100).toFixed(0)}%</span></div>`}).join("");
   document.querySelectorAll(".par .row[data-t]").forEach(el=>{el.onmousemove=e=>showTip(e,el.dataset.t);el.onmouseleave=hideTip});
-  const top2=(cs[0].v+cs[1].v)/ct;
-  document.getElementById("copyBtn").onclick=()=>{const t="Cause\tRx\tShare\n"+cs.map(c=>`${c.n}\t${Math.round(c.v)}\t${(c.v/ct*100).toFixed(1)}%`).join("\n");
-    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>document.getElementById("copyMsg").textContent="Copied. Paste into Excel to pivot.").catch(()=>document.getElementById("copyMsg").textContent="Copy not allowed here.")};
 
-  // shortage trend
-  const lab=[...Array(W)].map((_,w)=>{const d=new Date(2026,10,29);d.setDate(d.getDate()-7*(W-1-w));return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})});
-  const sr=[...Array(W)].map((_,w)=>{const x=wk(w);return +(x.reduce((a,r)=>a+r.byCause[0],0)/sum(x,"routed")*1e4).toFixed(1)});
-  mk("cShort",{type:"line",data:{labels:lab,datasets:[{data:sr,borderColor:"#257de0",backgroundColor:"#257de0",borderWidth:2,pointRadius:2.5,pointHoverRadius:5,tension:.25}]},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{...tt,callbacks:{title:c=>"Week ending "+c[0].label,label:c=>c.parsed.y+" shortage exceptions per 10k routed Rx"}}},
-      scales:{y:{grid:{color:"#eee"},title:{display:true,text:"per 10,000 Rx"}},x:{grid:{display:false},ticks:{maxTicksLimit:7}}}}});
+  // simulator options
+  const ss=document.getElementById("sSup");const prev=ss.value;
+  ss.innerHTML=[...S].sort((a,b)=>score(a)-score(b)).map(s=>`<option value="${s.id}">${s.id} · ${s.cat} · score ${score(s).toFixed(1)}</option>`).join("");
+  ss.value=S.find(s=>s.id===prev)?prev:selId;simInit();
 
-  // onboarding (East)
-  const E=rows.filter(r=>r.m==="East");const plan=[...Array(W)].map((_,w)=>Math.min(650,Math.round(150+w*45)));
-  document.getElementById("obTitle").textContent="New MFC onboarding (East site): stores live vs. plan"+(m!=="All"&&m!=="East"?" · shown for East, the site in rollout":"");
-  mk("cOnb",{type:"line",data:{labels:lab,datasets:[
-    {label:"Plan",data:plan,borderColor:"#9aa3ad",borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:4},
-    {label:"Actual",data:E.map(r=>r.live),borderColor:"#257de0",backgroundColor:"#257de0",borderWidth:2,pointRadius:2.5,pointHoverRadius:5}]},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
-      plugins:{legend:{position:"top",align:"end",labels:{boxWidth:14}},tooltip:{...tt,displayColors:true,callbacks:{title:c=>"Week ending "+c[0].label,label:c=>`${c.dataset.label}: ${c.parsed.y} stores`}}},
-      scales:{y:{min:0,max:700,grid:{color:"#eee"},title:{display:true,text:"Stores live"}},x:{grid:{display:false},ticks:{maxTicksLimit:7}}}}});
-  const gap=plan[W-1]-E[W-1].live;
-  document.getElementById("obOut").innerHTML=`<div><strong>${E[W-1].live} of 650</strong>stores live</div><div><strong>${gap} behind</strong>plan this week</div><div><strong>${Math.round(gap*0.45)} / ${Math.round(gap*0.35)} / ${gap-Math.round(gap*0.45)-Math.round(gap*0.35)}</strong>gap: inventory reset / staff training / IT routing</div>`;
-
-  // cutoff scenario
-  const baseElig=elig/W;
-  function cut(){
-    const h=+document.getElementById("cut").value;document.getElementById("cutV").textContent=hr(h);
-    const f=h=>{const r=clamp(rr+0.022*(h-14)-0.006*Math.max(0,h-16)**2,0.3,0.95);const o=clamp(otif-0.15*Math.max(0,h-14)-1.25*Math.max(0,h-15.5)**2,80,99.5);
-      const lateCost=(100-o)/100*baseElig*r*4.0, saved=baseElig*r*1.2/60*28; return{r,o,net:saved-lateCost}};
-    let best=12;for(let x=12;x<=18;x+=0.5)if(f(x).net>f(best).net)best=x;
-    const c=f(h),b=f(best);
-    document.getElementById("cutOut").innerHTML=`<div><strong>${(c.r*100).toFixed(1)}%</strong>routing rate</div><div><strong>${c.o.toFixed(1)}%</strong>on-time to store</div>
-      <div><strong>${fmt(baseElig*c.r*1.2/60)} h</strong>store hours saved/wk</div><div class="${h===best?"best":""}"><strong>${hr(best)}</strong>best cutoff (most value after late-delivery cost)</div>`;
-    return{h,best,c,b};
-  }
-  document.getElementById("cut").oninput=()=>{cut();sbo()};
-
-  // projects
-  const P=[["Shortage early-warning & auto-substitution","Procurement, Pharmacy ops, MFC",2,fmt(cs.find(c=>c.n.startsWith("Out")).v/W*52*0.35)+" fewer exceptions"],
-    ["Cutoff-time optimization pilot (10 stores)","Store ops, Transportation",1,"+"+fmt(baseElig*0.02*1.2/60*52)+" store hrs"],
-    ["East onboarding readiness checklist","Field ops, IT, Training",3,gap+" stores to catch up"],
-    ["Insurance pre-check before routing","Revenue cycle, IT",1,fmt(cs.find(c=>c.n.startsWith("Insurance")).v/W*52*0.5)+" fewer rebills"],
-    ["Lane redesign after DC consolidation","Transportation, DC ops",4,"OTIF +0.8 pts"]];
-  document.querySelector("#proj tbody").innerHTML=P.map(p=>`<tr><td><b>${p[0]}</b></td><td>${p[1]}</td><td><div class="dmaic" title="${"DMAIC"[p[2]]}">${[0,1,2,3,4].map(i=>`<span class="${i<=p[2]?"on":""}"></span>`).join("")}</div><div style="font-size:11px;color:#666;margin-top:3px">${["Define","Measure","Analyze","Improve","Control"][p[2]]}</div></td><td class="n">${p[3]}</td></tr>`).join("");
-
-  function sbo(){
-    const k=cut();
-    document.getElementById("sbo").innerHTML=`
-    <div class="item"><div class="tag">Curious · find the real constraint</div>
-      <p><b>Situation:</b> End-to-end time is ${tot.toFixed(1)} h, but only ${work.toFixed(1)} h of it is work. The biggest block is "${steps[bnI][0]}" at ${(steps[bnI][2]+steps[bnI][3]).toFixed(1)} h.</p>
-      <p><b>Behavior:</b> Mapped the process step by step and measured each step's median and p90, instead of tuning the robots, which are already fast.</p>
-      <p><b>Outcome:</b> Effort goes to waiting time (batch cutoffs and truck schedules), where most of the hours are.</p></div>
-    <div class="item"><div class="tag">Committed · patients get their meds</div>
-      <p><b>Situation:</b> ${(cs[0].n.startsWith("Out")?"Drug shortages":cs[0].n)} cause ${(cs[0].v/ct*100).toFixed(0)}% of exceptions, and that share is rising. The top two causes together are ${(top2*100).toFixed(0)}%.</p>
-      <p><b>Behavior:</b> Start a shortage early-warning list with procurement so substitutions are approved before the Rx reaches the MFC, plus an insurance pre-check.</p>
-      <p><b>Outcome:</b> Fewer refills bounce back to busy stores, and patients aren't told "come back tomorrow".</p></div>
-    <div class="item"><div class="tag">Connected · stakeholders</div>
-      <p><b>Situation:</b> At a ${hr(k.h)} cutoff, routing is ${(k.c.r*100).toFixed(1)}% and on-time is ${k.c.o.toFixed(1)}%. The model points to ${hr(k.best)} as the best trade-off.${m==="All"||m==="East"?` The East site is ${gap} stores behind its onboarding plan.`:""}</p>
-      <p><b>Behavior:</b> Pilot the cutoff change in 10 stores with store ops and transportation, and share this scorecard weekly so everyone sees the same numbers.</p>
-      <p><b>Outcome:</b> A decision based on pilot data rather than opinion, with buy-in from the teams who have to run it.</p></div>`;
-  }
-  sbo();
+  onboard();capa(S);
 }
-fM.onchange=render;render();
+
+function table(){
+  const c=fC.value,S=sup.filter(s=>c==="All"||s.cat===c);const R=rankAll();
+  const t=document.getElementById("tbl");
+  t.tHead.innerHTML="<tr><th class='n'>Rank</th><th>Supplier</th><th>Category</th><th class='n'>OTIF</th><th class='n'>Fill</th><th class='n'>LT acc.</th><th class='n'>Master data</th><th class='n'>Score</th><th class='n'>Stockout-days</th><th>Tier</th></tr>";
+  t.tBodies[0].innerHTML=[...S].sort((a,b)=>score(a)-score(b)).map(s=>`<tr data-id="${s.id}" class="${s.id===selId?"sel":""}"><td class="n">${R.indexOf(s)+1}</td><td><b>${s.id}</b>${s.new?' <span class="chip n">New</span>':""}</td><td>${s.cat}</td>
+    <td class="n">${pct(s.otif)}</td><td class="n">${pct(s.fill)}</td><td class="n">${pct(s.lt)}</td><td class="n">${pct(s.md)}</td><td class="n"><b>${score(s).toFixed(1)}</b></td><td class="n">${fmt(s.soT)}</td><td>${chip(tier(s),TT[tier(s)])}</td></tr>`).join("");
+  t.querySelectorAll("tbody tr").forEach(r=>r.onclick=()=>{selId=r.dataset.id;drill();table();document.getElementById("sSup").value=selId;simInit()});
+}
+
+function drill(){
+  const s=sup.find(x=>x.id===selId);if(!s)return;const R=rankAll();
+  document.getElementById("dName").textContent=s.id+" · "+s.cat;
+  document.getElementById("dSub").innerHTML=`${chip(tier(s),TT[tier(s)])} Rank ${R.indexOf(s)+1} of 24 · ${s.skus} SKUs · quoted lead time ${s.quoted} days`;
+  const top=CAUSES.map((c,i)=>({n:c[0],v:s.so[i]})).sort((a,b)=>b.v-a.v)[0];
+  document.getElementById("dKpi").innerHTML=`<div><strong>${pct(s.otif)}</strong>OTIF</div><div><strong>${pct(s.fill)}</strong>Fill rate</div><div><strong>${fmt(s.soT)}</strong>SKU-days out of stock (13 wks)</div><div><strong style="font-size:14px">${top.n}</strong>top root cause</div>`;
+  const lab=[...Array(W)].map((_,w)=>{const d=new Date(2026,10,29);d.setDate(d.getDate()-7*(W-1-w));return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})});
+  mk("cDrill",{type:"line",data:{labels:lab,datasets:[{label:"OTIF",data:s.wk.map(v=>+v.toFixed(1)),borderColor:"#257de0",backgroundColor:"#257de0",borderWidth:2,pointRadius:2,pointHoverRadius:5,tension:.25},
+    {label:"Target",data:lab.map(()=>98),borderColor:"#999",borderDash:[5,4],borderWidth:1.2,pointRadius:0,pointHoverRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{...tt,filter:c=>c.datasetIndex===0,callbacks:{title:c=>"Week ending "+c[0].label,label:c=>"OTIF "+c.parsed.y+"% (target 98%)"}}},
+      scales:{y:{suggestedMin:88,max:100,grid:{color:"#eee"},ticks:{callback:v=>v+"%"}},x:{grid:{display:false},ticks:{maxTicksLimit:5}}}}});
+  const p50=q(s.ltSample,0.5),p90=q(s.ltSample,0.9);
+  document.getElementById("dLt").innerHTML=`<b>Lead time, quoted vs. actual (${s.n} POs):</b> quoted ${s.quoted} d · actual p50 ${p50.toFixed(1)} d · p90 ${p90.toFixed(1)} d. ${p90-s.quoted>2?"The p90 runs "+(p90-s.quoted).toFixed(1)+" days over quote; review planning assumptions and safety stock.":"Review against agreed tolerance."}`;
+}
+
+let base={};
+function simInit(){
+  const s0=sup.find(x=>x.id===document.getElementById("sSup").value);if(!s0)return;const s={...s0};["otif","fill","lt","md"].forEach(k=>s[k]=+s[k].toFixed(1));base=s;
+  const F=[["otif","OTIF"],["fill","Fill rate"],["lt","Lead-time accuracy"],["md","Master data accuracy"]];
+  document.getElementById("simSl").innerHTML=F.map(f=>`<label class="slider">${f[1]}: <b id="v_${f[0]}">${pct(s[f[0]])}</b><input type="range" id="r_${f[0]}" min="${Math.floor(Math.min(s[f[0]],80))}" max="100" step="0.1" value="${s[f[0]].toFixed(1)}"></label>`).join("");
+  F.forEach(f=>document.getElementById("r_"+f[0]).oninput=simRun);simRun();
+}
+function simRun(){
+  const s=base;const v={};["otif","fill","lt","md"].forEach(k=>{v[k]=+document.getElementById("r_"+k).value;document.getElementById("v_"+k).textContent=pct(v[k])});
+  const sc0=score(sup.find(x=>x.id===s.id)),sc1=0.35*v.otif+0.30*v.fill+0.20*v.lt+0.15*v.md;
+  const others=sup.filter(x=>x.id!==s.id).map(score);const own=sup.find(x=>x.id===s.id);
+  const r0=others.filter(x=>x>sc0).length+1,r1=others.filter(x=>x>sc1).length+1;
+  // supplier-driven stockouts fall in proportion to gap closed on the driving metric
+  const g=(k,i)=>{const gap=100-s[k];return gap>0?clamp((v[k]-s[k])/gap,0,1)*s.so[i]:0};
+  const avoided=g("fill",0)+g("otif",1)+g("lt",2)+g("md",4);
+   const val=Math.max(0,+document.getElementById('unitValue').value||0),cost=Math.max(0,+document.getElementById('actionCost').value||0),gross=avoided/W*52*val;
+   const money=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+   document.getElementById('costOut').innerHTML=`<div><strong>${money(gross)}</strong>annual contribution (scenario)</div><div><strong>${money(gross-cost)}</strong>net after improvement cost</div>`;
+  document.getElementById("simOut").innerHTML=`<div><strong>${sc0.toFixed(1)} → ${sc1.toFixed(1)}</strong>weighted score</div>
+    <div class="${r1<r0?"up":""}"><strong>#${r0} → #${r1}</strong>rank of 24</div>
+    <div class="${avoided>0?"up":""}"><strong>${fmt(avoided/W*52)}</strong>SKU-days out of stock avoided/yr (est.)</div>
+    <div><strong>${(avoided/s.soT*100).toFixed(0)}%</strong>of this supplier's stockouts</div>`;
+}
+document.getElementById("sSup").onchange=()=>{selId=document.getElementById("sSup").value;simInit();drill();table()};
+document.getElementById("simReset").onclick=simInit;
+
+// onboarding
+const CHECKS=["Item master data","Case-pack & dims validated","EDI 850/856/810 tested","Lead time validated on new lane","Supplier portal training"];
+sup.filter(s=>s.new).forEach((s,i)=>{const prof=[[2,2,2,1,2],[2,1,1,0,2],[2,2,0,1,1],[1,2,2,2,1]][i];s.chk=prof;s.onbPct=Math.round(prof.reduce((a,x)=>a+(x===2?1:x===1?0.5:0),0)/5*100)});
+function onboard(){
+  const c=fC.value,N=sup.filter(s=>s.new&&(c==="All"||s.cat===c));
+  const sym=x=>x===2?'<span class="ck y" title="Done">✓</span>':x===1?'<span class="ck p" title="In progress">▲</span>':'<span class="ck x" title="Failed or blocked">✕</span>';
+  document.getElementById("onb").innerHTML=`<thead><tr><th>Check</th>${N.map(s=>`<th class="n">${s.id.replace("Supplier ","Sup. ")}</th>`).join("")}<th class="n">Done</th></tr></thead><tbody>`+
+    (N.length?CHECKS.map((k,j)=>`<tr><td>${k}</td>${N.map(s=>`<td class="n">${sym(s.chk[j])}</td>`).join("")}<td class="n">${Math.round(N.filter(s=>s.chk[j]===2).length/N.length*100)}%</td></tr>`).join(""):`<tr><td>No new suppliers in this category</td></tr>`)+
+    `</tbody>`;
+  const blocked=N.filter(s=>s.chk.includes(0));
+  document.getElementById("onbOut").innerHTML=N.length?`<div><strong>${N.length}</strong>suppliers onboarding</div><div><strong>${blocked.length}</strong>blocked before first PO</div><div><strong>${N.filter(s=>s.onbPct===100).length}</strong>ready to order</div>`:"";
+}
+// CAPA
+function capa(S){
+  const worst=[...S].sort((a,b)=>score(a)-score(b)).slice(0,5);
+  const act={0:["Allocation plan + approved alternate source","Supplier + Procurement"],1:["Appointment compliance plan; weekly OTIF review","Supplier + DC ops"],2:["Re-quote lead time on new lane; reset safety stock","Supplier + Replenishment"],3:["Forecast bias review with demand planning","Internal: Demand planning"],4:["Master data audit & case-pack correction","Shared: Supplier + Item setup"],5:["Review DC allocation rules","Internal: DC ops"],6:["Qualify replacement item","Merchandising + Procurement"]};
+  const st=["c","w","w","w","w"],off=[-7,14,28,42,-28],stt={c:"✕ Overdue",w:"▲ On track",g:"✓ Closed"};
+  document.getElementById("capa").innerHTML=`<thead><tr><th>Supplier</th><th>Root cause</th><th>Action</th><th>Owner</th><th>Baseline → target</th><th>Actual / evidence</th><th>Due</th><th>Status</th></tr></thead><tbody>`+
+    worst.map((s,i)=>{const ci=s.so.indexOf(Math.max(...s.so));const d=new Date(2026,11,9);d.setDate(d.getDate()+off[i]);
+      return`<tr><td><b>${s.id}</b></td><td>${CAUSES[ci][0]}</td><td>${act[ci][0]}</td><td>${act[ci][1]}</td><td>${fmt(s.so[ci])} → ${fmt(s.so[ci]*0.75)} affected SKU-days / 13 wks</td><td>Pending validation</td><td style="white-space:nowrap">${d.toLocaleDateString("en-US",{month:"short",day:"numeric"})}</td><td>${chip(st[i],stt[st[i]])}</td></tr>`}).join("")+`</tbody>`;
+}
+document.getElementById("unitValue").oninput=simRun;document.getElementById("actionCost").oninput=simRun;fC.onchange=render;render();
 }
 </script>
 </body>
